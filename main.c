@@ -53,11 +53,11 @@ enum Prompt_Result {
 
 enum Prompt_Result prompt_user() {
     start:
-    printf("(n)ext, (h)alt: ");
+    fprintf(stderr, "(n)ext, (h)alt: ");
 
     char c;
     scanf(" %c", &c);
-    printf("\n");
+    fprintf(stderr, "\n");
 
     switch (c) {
         case 'n':
@@ -65,7 +65,7 @@ enum Prompt_Result prompt_user() {
         case 'h':
             return PROMPT_HALT;
         default:
-            printf("Invalid command ('%c'). Try again.\n", c);
+            fprintf(stderr, "Invalid command ('%c'). Try again.\n", c);
             goto start;
     }
 }
