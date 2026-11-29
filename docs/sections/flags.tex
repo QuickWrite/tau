@@ -8,12 +8,29 @@ These different settings are flags that can be specified with \code{--\{name\} \
     \begin{tabular}{c|c|c}
         Name & Value & Meaning \\
         \hline
-        \code{help}       & ---               & A help message that explains the \code{./tau} command. \\
-        \code{view-width} & Number ($\geq 5$) & The elements of the tape that should be shown on each iteration. \\
-        \code{max-iter}   & Number ($\geq 1$) & The maximum amount of iterations the Turing Machine should do.
+        \code{help}        & ---               & A help message that explains the \code{./tau} command. \\
+        \code{view-width}  & Number ($\geq 5$) & The elements of the tape that should be shown on each iteration. \\
+        \code{max-iter}    & Number ($\geq 1$) & The maximum amount of iterations the Turing Machine should do. \\
+        \code{interactive} & ---               & Sets the Turing Machine into interactive mode. \\
     \end{tabular}
     \caption{The different flags that the Tau programming language has}
 \end{table}
 
 So for example if the program is being run with the flags \code{./tau program.tau --max-iter 1} the program will just 
 run for one iteration and then terminate.
+
+\subsection{Interactive Mode}
+If the program is set into interactive mode, it asks after each iteration if the machine should continue or halt.
+However the other flags like \code{max-iter} are still in effect.
+\begin{verbatim}
+State: INITIAL
+..., 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
+                 ^
+                 1
+
+(n)ext, (h)alt:
+\end{verbatim}
+
+If \code{n} is provided, the program will continue running and if \code{h} is provided the program will halt.
+
+This is mainly useful for iteratively understanding what the Turing Machine does as every step can be reasoned about separately.
