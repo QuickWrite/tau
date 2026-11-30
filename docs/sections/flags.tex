@@ -23,18 +23,18 @@ run for one iteration and then terminate.
 If the program is set into interactive mode, it asks after each iteration if the machine should continue or halt.
 However the other flags like \code{max-iter} are still in effect.
 \begin{verbatim}
-State: INITIAL
-..., 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
-                 ^
-                 1
+    State: INITIAL
+    ..., 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
+                    ^
+                    1
 
-(n)ext, (h)alt:
+    (n)ext, (h)alt:
 \end{verbatim}
 
 If \code{n} is provided, the program will continue running and if \code{h} is provided the program will halt. In the
 case of reaching \code{max-iter} the program will prompt the user with something like:
 \begin{verbatim}
-Error: Maximum iterations reached: 100. (c)ontinue + reset counter, (h)alt: 
+    Error: Maximum iterations reached: 100. (c)ontinue + reset counter, (h)alt: 
 \end{verbatim}
 
 This is mainly useful for iteratively understanding what the Turing Machine does as every step can be reasoned about separately.
