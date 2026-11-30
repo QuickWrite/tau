@@ -1,9 +1,11 @@
+#include <assert.h>
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 
 #include "turingmachine.h"
 #include "parser.h"
@@ -11,6 +13,7 @@
 struct Arguments {
     size_t view_width;
     size_t max_iter;
+    bool interactive;
 };
 
 void print_machine(const struct TuringMachine* const machine, const size_t view_width){
@@ -40,6 +43,31 @@ void print_machine(const struct TuringMachine* const machine, const size_t view_
 
     if(machine->state != NULL) {
         printf("%s  \033[32m%s\033[0m\n", whitespace, tape->symbol_names[machine->state->rules[tape->content[tape->cursor]].write_symbol]);
+    }
+}
+
+enum Prompt_Result {
+    PROMPT_NEXT,
+    PROMPT_HALT
+};
+
+enum Prompt_Result prompt_user(const char* description, const char next, const char halt) {
+    for(;;) {
+        fprintf(stderr, "%s ", description);
+
+        char c;
+        scanf(" %c", &c);
+        fprintf(stderr, "\n");
+
+        if(c == next) {
+            return PROMPT_NEXT;
+        }
+
+        if(c == halt) {
+            return PROMPT_HALT;
+        }
+
+        fprintf(stderr, "Invalid command ('%c'). Try again.\n", c);
     }
 }
 
@@ -98,13 +126,15 @@ void print_help(void) {
         "                  \033[2m(default: 9)\033[0m\n"
         "  --max-iter      Sets the maximum amount of iterations the Turing Machine can do.\n"
         "                  \033[2m(default: 5000)\033[0m\n"
+        "  --interactive   Sets the Turing Machine into interactive mode which prompts the\n"
+        "                  user after every iteration."
     );
 }
 
 int check_long(struct Arguments* arguments, const int argc, const char** const argv) {
     if(argc == 0) {
         // error
-        return 0;
+        return false;
     }
 
     if(strcmp(&argv[0][2], "help") == 0) {
@@ -112,39 +142,44 @@ int check_long(struct Arguments* arguments, const int argc, const char** const a
         exit(EXIT_SUCCESS);
     }
 
+    if(strcmp(&argv[0][2], "interactive") == 0) {
+        arguments->interactive = true;
+        return true;
+    }
+
     if(argc < 2) {
         fprintf(stderr, "\033[31mIf a flag is being used that contains data, the data should be provided.\033[0m\n");
-        return 0;
+        return false;
     }
 
     int second;
     if(str2int(&second, argv[1], 10) != STR2INT_SUCCESS) {
         fprintf(stderr, "\033[31mThe content of the flag has to be a number.\033[0m\n");
-        return 0;
+        return false;
     }
 
     if(strcmp(&argv[0][2], "view-width") == 0) {
         if(second < 5) {
             fprintf(stderr, "\033[31mThe view cannot be smaller than 5.\033[0m\n");
-            return 0;
+            return false;
         }
         arguments->view_width = second;
 
-        return 1;
+        return true;
     }
 
     if(strcmp(&argv[0][2], "max-iter") == 0) {
         if(second < 1) {
             fprintf(stderr, "\033[31mThe iterations cannot be less than 1.\033[0m\n");
-            return 0;
+            return false;
         }
 
         arguments->max_iter = second;
-        return 1;
+        return true;
     }
 
     fprintf(stderr, "\033[31mUnknown flag: \033[32m'%s'\033[31m.\033[0m\n", argv[0]);
-    return 0;
+    return false;
 }
 
 int parse_arguments(struct Arguments* arguments, const int argc, const char** const argv) {
@@ -203,12 +238,43 @@ int main(const int argc, const char** const argv) {
         print_machine(machine, arguments.view_width);
         next_state(machine);
         printf("\n");
+
         ++count;
         if(count >= arguments.max_iter) {
-            fprintf(stderr, "\033[31mError: Maximum iterations reached: %zu. Stopping.\033[0m\n", arguments.max_iter);
-            return 2;
+            fprintf(stderr, "\033[31mError: Maximum iterations reached: %zu.\033[0m ", arguments.max_iter);
+
+            if(!arguments.interactive) {
+                fprintf(stderr, "\033[31m Stopping.\033[0m\n");
+                return 2;
+            }
+
+            enum Prompt_Result prompt = prompt_user("(c)ontinue + reset counter, (h)alt:", 'c', 'h');
+            switch (prompt) {
+                case PROMPT_NEXT:
+                    count = 0;
+                    continue;
+                case PROMPT_HALT:
+                    return 0;
+                default:
+                    assert(false && "UNREACHABLE");
+            }
+        }
+
+        if (arguments.interactive) {
+            enum Prompt_Result prompt = prompt_user("(n)ext, (h)alt:", 'n', 'h');
+            switch (prompt) {
+                case PROMPT_NEXT:
+                    continue;
+                case PROMPT_HALT:
+                    return 0;
+                default:
+                    assert(false && "UNREACHABLE");
+            }
         }
     }
+
     printf("State: HALT\n");
     print_machine(machine, arguments.view_width);
+
+    return 0;
 }
