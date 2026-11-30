@@ -127,7 +127,7 @@ void print_help(void) {
         "  --max-iter      Sets the maximum amount of iterations the Turing Machine can do.\n"
         "                  \033[2m(default: 5000)\033[0m\n"
         "  --interactive   Sets the Turing Machine into interactive mode which prompts the\n"
-        "                  user after every iteration."
+        "                  user after every iteration.\n"
     );
 }
 
