@@ -51,22 +51,23 @@ enum Prompt_Result {
     PROMPT_HALT
 };
 
-enum Prompt_Result prompt_user() {
-    start:
-    fprintf(stderr, "(n)ext, (h)alt: ");
+enum Prompt_Result prompt_user(const char* description, const char next, const char halt) {
+    for(;;) {
+        fprintf(stderr, "%s ", description);
 
-    char c;
-    scanf(" %c", &c);
-    fprintf(stderr, "\n");
+        char c;
+        scanf(" %c", &c);
+        fprintf(stderr, "\n");
 
-    switch (c) {
-        case 'n':
+        if(c == next) {
             return PROMPT_NEXT;
-        case 'h':
+        }
+
+        if(c == halt) {
             return PROMPT_HALT;
-        default:
-            fprintf(stderr, "Invalid command ('%c'). Try again.\n", c);
-            goto start;
+        }
+
+        fprintf(stderr, "Invalid command ('%c'). Try again.\n", c);
     }
 }
 
@@ -240,12 +241,27 @@ int main(const int argc, const char** const argv) {
 
         ++count;
         if(count >= arguments.max_iter) {
-            fprintf(stderr, "\033[31mError: Maximum iterations reached: %zu. Stopping.\033[0m\n", arguments.max_iter);
-            return 2;
+            fprintf(stderr, "\033[31mError: Maximum iterations reached: %zu.\033[0m ", arguments.max_iter);
+
+            if(!arguments.interactive) {
+                fprintf(stderr, "\033[31m Stopping.\033[0m\n");
+                return 2;
+            }
+
+            enum Prompt_Result prompt = prompt_user("(c)ontinue + reset counter, (h)alt:", 'c', 'h');
+            switch (prompt) {
+                case PROMPT_NEXT:
+                    count = 0;
+                    continue;
+                case PROMPT_HALT:
+                    return 0;
+                default:
+                    assert(false && "UNREACHABLE");
+            }
         }
 
         if (arguments.interactive) {
-            enum Prompt_Result prompt = prompt_user();
+            enum Prompt_Result prompt = prompt_user("(n)ext, (h)alt:", 'n', 'h');
             switch (prompt) {
                 case PROMPT_NEXT:
                     continue;

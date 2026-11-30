@@ -31,6 +31,10 @@ State: INITIAL
 (n)ext, (h)alt:
 \end{verbatim}
 
-If \code{n} is provided, the program will continue running and if \code{h} is provided the program will halt.
+If \code{n} is provided, the program will continue running and if \code{h} is provided the program will halt. In the
+case of reaching \code{max-iter} the program will prompt the user with something like:
+\begin{verbatim}
+Error: Maximum iterations reached: 100. (c)ontinue + reset counter, (h)alt: 
+\end{verbatim}
 
 This is mainly useful for iteratively understanding what the Turing Machine does as every step can be reasoned about separately.
