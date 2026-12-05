@@ -10,10 +10,20 @@
 #include "turingmachine.h"
 #include "parser.h"
 
+enum Print_Iteration {
+    PRINT_LAST = 0,
+    PRINT_ALL = 1
+};
+
+struct Print {
+    int iterations;
+};
+
 struct Arguments {
     size_t view_width;
     size_t max_iter;
     bool interactive;
+    struct Print print;
 };
 
 void print_machine(const struct TuringMachine* const machine, const size_t view_width){
@@ -128,6 +138,8 @@ void print_help(void) {
         "                  \033[2m(default: 5000)\033[0m\n"
         "  --interactive   Sets the Turing Machine into interactive mode which prompts the\n"
         "                  user after every iteration.\n"
+        "  --print-iter    Sets the iterations in which the turing machine should be printed\n"
+        "                  \033[2m(default: all)\033[0m\n"
     );
 }
 
@@ -137,12 +149,14 @@ int check_long(struct Arguments* arguments, const int argc, const char** const a
         return false;
     }
 
-    if(strcmp(&argv[0][2], "help") == 0) {
+    const char* name = &argv[0][2];
+
+    if(strcmp(name, "help") == 0) {
         print_help();
         exit(EXIT_SUCCESS);
     }
 
-    if(strcmp(&argv[0][2], "interactive") == 0) {
+    if(strcmp(name, "interactive") == 0) {
         arguments->interactive = true;
         return true;
     }
@@ -152,13 +166,36 @@ int check_long(struct Arguments* arguments, const int argc, const char** const a
         return false;
     }
 
+    const char* value = argv[1];
+
+    if(strcmp(name, "print-iter") == 0) {
+        if(strcmp(value, "last") == 0) {
+            arguments->print.iterations = PRINT_LAST;
+            return true;
+        }
+
+        if(strcmp(value, "all") == 0) {
+            arguments->print.iterations = PRINT_ALL;
+            return true;
+        }
+
+        int second;
+        if(str2int(&second, value, 10) != STR2INT_SUCCESS || second <= 0) {
+            fprintf(stderr, "\033[31mThe value of --print-iter has to be either a number >0 or 'last'|'all'.\033[0m\n");
+            return false;
+        }
+
+        arguments->print.iterations = second;
+        return true;
+    }
+
     int second;
-    if(str2int(&second, argv[1], 10) != STR2INT_SUCCESS) {
+    if(str2int(&second, value, 10) != STR2INT_SUCCESS) {
         fprintf(stderr, "\033[31mThe content of the flag has to be a number.\033[0m\n");
         return false;
     }
 
-    if(strcmp(&argv[0][2], "view-width") == 0) {
+    if(strcmp(name, "view-width") == 0) {
         if(second < 5) {
             fprintf(stderr, "\033[31mThe view cannot be smaller than 5.\033[0m\n");
             return false;
@@ -168,7 +205,7 @@ int check_long(struct Arguments* arguments, const int argc, const char** const a
         return true;
     }
 
-    if(strcmp(&argv[0][2], "max-iter") == 0) {
+    if(strcmp(name, "max-iter") == 0) {
         if(second < 1) {
             fprintf(stderr, "\033[31mThe iterations cannot be less than 1.\033[0m\n");
             return false;
@@ -215,7 +252,11 @@ int main(const int argc, const char** const argv) {
 
     struct Arguments arguments = {
         .view_width = 9,
-        .max_iter = 5000
+        .max_iter = 5000,
+        .interactive = false,
+        .print = {
+            .iterations = 1
+        }
     };
 
     if(strcmp(argv[1], "--help") == 0) {
@@ -234,10 +275,20 @@ int main(const int argc, const char** const argv) {
 
     size_t count = 0;
     while(machine->state != NULL) {
-        printf("State: %s\n", machine->state->name);
-        print_machine(machine, arguments.view_width);
+        switch (arguments.print.iterations) {
+            case PRINT_LAST:
+                break;
+            default:
+                assert(arguments.print.iterations > 0);
+
+                if(count % arguments.print.iterations == 0) {
+                    printf("State: %s\n", machine->state->name);
+                    print_machine(machine, arguments.view_width);
+                    printf("\n");
+                }
+        }
+
         next_state(machine);
-        printf("\n");
 
         ++count;
         if(count >= arguments.max_iter) {
@@ -260,7 +311,7 @@ int main(const int argc, const char** const argv) {
             }
         }
 
-        if (arguments.interactive) {
+        if (arguments.interactive && arguments.print.iterations > 0 && (count - 1) % arguments.print.iterations == 0) {
             enum Prompt_Result prompt = prompt_user("(n)ext, (h)alt:", 'n', 'h');
             switch (prompt) {
                 case PROMPT_NEXT:
