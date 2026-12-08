@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TAPE_H
+#define TAPE_H
 
 #include <stdlib.h>
 
@@ -28,3 +29,5 @@ void right(struct Tape* const tape);
 void write(struct Tape* const tape, const Symbol symbol);
 
 void free_tape(struct Tape* const tape);
+
+#endif // TAPE_H

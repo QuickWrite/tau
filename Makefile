@@ -1,7 +1,7 @@
 HEADERS := $(wildcard *.h)
 SOURCES := $(wildcard *.c)
 
-CFLAGS = -Wall -Wextra
+CFLAGS = -Wall -Wextra -std=c99
 
 build: $(HEADERS) $(SOURCES)
 	cc $(SOURCES) $(CFLAGS) -o tau

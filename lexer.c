@@ -5,7 +5,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 
-#define new_token(name) (struct Token){.type = name, .position = ftell(lexer->fptr)}
+#define new_token(name, pos) (struct Token){.type = (name), .position = (pos)}
 
 struct Lexer init_lexer(const char* const file_name) {
     FILE* fptr = fopen(file_name, "r");
@@ -28,7 +28,9 @@ void skip_whitespace(struct Lexer* const lexer) {
     int c;
     while((c = getc(lexer->fptr)) != EOF && isspace(c));
 
-    ungetc(c, lexer->fptr);
+    if(c != EOF) {
+        ungetc(c, lexer->fptr);
+    }
 }
 
 void skip_comment(struct Lexer* const lexer) {
@@ -40,19 +42,22 @@ void skip_delimiter(struct Lexer* const lexer) {
     int c;
     while((c = getc(lexer->fptr)) != EOF && c == '-');
 
-    ungetc(c, lexer->fptr);
+    if(c != EOF) {
+        ungetc(c, lexer->fptr);
+    }
 }
 
-char* get_identifier(struct Lexer* const lexer, int c) {
+char* get_identifier(struct Lexer* const lexer, int first, size_t pos) {
     size_t size = 16;
     char* buf = calloc(size, sizeof(char));
-    if(buf ==  NULL) {
+    if(buf == NULL) {
         fprintf(stderr, "Couldn't allocate enough memory.\n");
         exit(100);
     }
 
-    buf[0] = c;
+    buf[0] = (char)first;
 
+    int c;
     size_t i = 1;
     for(; i < 255; ++i) {
         c = getc(lexer->fptr);
@@ -61,29 +66,41 @@ char* get_identifier(struct Lexer* const lexer, int c) {
             break;
         }
 
-        if(i >= size) {
+        if(i + 1 >= size) {
             size *= 2;
-            buf = realloc(buf, sizeof(char) * size);
+            char* tmp = realloc(buf, size);
 
-            if(buf == NULL) {
+            if(tmp == NULL) {
+                free(buf);
                 fprintf(stderr, "Couldn't allocate enough memory.\n");
                 exit(100);
             }
+
+            buf = tmp;
         }
 
-        buf[i] = c;
+        buf[i] = (char)c;
     }
 
     if(i >= 255) {
-        fseek(lexer->fptr, ftell(lexer->fptr) - i + 1, SEEK_SET);
+        fseek(lexer->fptr, (long)pos, SEEK_SET);
         print_parser_error(lexer->fptr, lexer->file_name, "Lexer error", "Identifiers cannot be larger than '255' characters long.");
         exit(5);
     }
 
     buf[i] = '\0';
-    buf = realloc(buf, sizeof(char) * (i + 1));
-    
-    ungetc(c, lexer->fptr);
+
+    char* tmp = realloc(buf, i + 1);
+    if(tmp == NULL) {
+        free(buf);
+        fprintf(stderr, "Couldn't allocate enough memory.\n");
+        exit(100);
+    }
+    buf = tmp;
+
+    if(c != EOF) {
+        ungetc(c, lexer->fptr);
+    }
 
     return buf;
 }
@@ -92,12 +109,14 @@ void next_token(struct Lexer* const lexer) {
     start:
     skip_whitespace(lexer);
 
+    long position = ftell(lexer->fptr);
+
     struct Token next;
 
     int c = getc(lexer->fptr);
     switch (c) {
     case EOF:
-        next = (struct Token){.type = TOK_EOF};
+        next = new_token(TOK_EOF, position);
         break;
 
     case '#':
@@ -105,37 +124,38 @@ void next_token(struct Lexer* const lexer) {
         skip_comment(lexer);
 
         goto start;
-        
+
     case '=':
-        next = new_token(TOK_EQUALS);
+        next = new_token(TOK_EQUALS, position);
         break;
     case ',':
-        next = new_token(TOK_COMMA);
+        next = new_token(TOK_COMMA, position);
         break;
     case '_':
-        next = new_token(TOK_UNDERSCORE);
+        next = new_token(TOK_UNDERSCORE, position);
         break;
     case '{':
-        next = new_token(TOK_OPEN_CURLY);
+        next = new_token(TOK_OPEN_CURLY, position);
         break;
     case '}':
-        next = new_token(TOK_CLOSE_CURLY);
+        next = new_token(TOK_CLOSE_CURLY, position);
         break;
 
     case '-':
         skip_delimiter(lexer);
 
-        next = new_token(TOK_DELIMITER);
+        next = new_token(TOK_DELIMITER, position);
         break;
 
     default:
         if(isalpha(c) || isdigit(c)) {
-            next = new_token(TOK_IDENTIFIER);
-            next.content = get_identifier(lexer, c);
+            next = new_token(TOK_IDENTIFIER, position);
+            next.content = get_identifier(lexer, c, (size_t)position);
 
             break;
         }
 
+        fseek(lexer->fptr, position, SEEK_SET);
         print_parser_error(lexer->fptr, lexer->file_name, "Lexer Error", "Cannot decipher this token.");
         exit(5);
     }
@@ -143,4 +163,3 @@ void next_token(struct Lexer* const lexer) {
     lexer->curr_token = lexer->next_token;
     lexer->next_token = next;
 }
-

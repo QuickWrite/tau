@@ -7,7 +7,6 @@
 #include "lexer.h"
 #include "error.h"
 #include "tape.h"
-
 #define TO_END goto end
 
 #define FAIL_WITH_ERROR(_error, _message) \
@@ -298,17 +297,20 @@ void parse_state(struct Lexer* const lexer, const struct Head* head, struct Inte
 
         if(lexer->curr_token.type == TOK_IDENTIFIER) {
             if (position == (size_t)-1) {
-                char *error = NULL;
+                const char *sym = lexer->curr_token.content;
+                const char *fmt = "Symbol %s does not exist in symbol list.";
 
-                if (
-                    asprintf(
-                        &error,
-                        "Symbol %s does not exist in symbol list.",
-                        lexer->curr_token.content
-                    ) == -1
-                ) {
+                int needed = snprintf(NULL, 0, fmt, sym);
+                if (needed < 0) {
                     exit(EXIT_FAILURE);
                 }
+
+                char *error = malloc((size_t)needed + 1);
+                if (error == NULL) {
+                    exit(EXIT_FAILURE);
+                }
+
+                snprintf(error, (size_t)needed + 1, fmt, sym);
 
                 FAIL_WITH_ERROR("Invalid Symbol", error);
             }

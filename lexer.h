@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LEXER_H
+#define LEXER_H
 
 #include <stdio.h>
 
@@ -30,3 +31,5 @@ struct Lexer {
 struct Lexer init_lexer(const char* const fileName);
 
 void next_token(struct Lexer* const lexer);
+
+#endif // LEXER_H

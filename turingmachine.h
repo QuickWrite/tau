@@ -1,4 +1,5 @@
-#pragma once
+#ifndef TURINGMACHINE_H
+#define TURINGMACHINE_H
 
 #include "tape.h"
 
@@ -29,3 +30,5 @@ struct TuringMachine {
 };
 
 void next_state(struct TuringMachine* const machine);
+
+#endif // TURINGMACHINE_H
