@@ -276,8 +276,7 @@ int main(const int argc, const char** const argv) {
 
     printf("\033[1;4mExecution sequence:\033[0m\n\n");
 
-    size_t count = 0;
-    while(machine->state != NULL) {
+    for(size_t count = 0; machine->state != NULL; ++count, next_state(machine)) {
         switch (arguments.print.iterations) {
         case PRINT_LAST:
             break;
@@ -292,9 +291,6 @@ int main(const int argc, const char** const argv) {
             }
         }
 
-        next_state(machine);
-
-        ++count;
         if(count >= arguments.max_iter) {
             fprintf(stderr, "\033[31mError: Maximum iterations reached: %zu.\033[0m ", arguments.max_iter);
 
@@ -315,12 +311,12 @@ int main(const int argc, const char** const argv) {
             }
         }
 
-        if (arguments.interactive && arguments.print.iterations > 0 && (count - 1) % arguments.print.iterations == 0) {
+        if (arguments.interactive && arguments.print.iterations > 0 && count % arguments.print.iterations == 0) {
             enum Prompt_Result prompt = prompt_user("(n)ext, (h)alt:", 'n', 'h');
 
             switch (prompt) {
             case PROMPT_NEXT:
-                continue;
+                break; // Do nothing and continue
             case PROMPT_HALT:
                 return 0;
             default:
