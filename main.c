@@ -27,32 +27,34 @@ struct Arguments {
 };
 
 void print_machine(const struct TuringMachine* const machine, const size_t view_width){
-    size_t whitespace_len = 0;
+    unsigned int whitespace_len = 0;
 
     const struct Tape* const tape = &machine->tape;
 
-    long top = view_width % 2 == 1 ? tape->cursor + (view_width / 2) + 1 : tape->cursor + (view_width / 2);
-
+    const long top = view_width % 2 == 1 ? tape->cursor + (view_width / 2) + 1 : tape->cursor + (view_width / 2);
 
     printf("..., ");
     for(long i = tape->cursor - (view_width / 2); i < top; ++i) {
         printf(
-                i == (long)tape->cursor ? "\033[31m%s\033[0m, " : "%s, ", 
-                tape->symbol_names[i < 0 || i >= (long)tape->size ? tape->def : tape->content[i]]
-            );
+            i == (long)tape->cursor ? "\033[31m%s\033[0m, " : "%s, ", 
+            tape->symbol_names[i < 0 || i >= (long)tape->size ? tape->def : tape->content[i]]
+        );
 
         if(i <= (long)tape->cursor) {
             whitespace_len += strlen(tape->symbol_names[i < 0 ? tape->def : tape->content[i]]) + 2;
         }
     }
-    printf("...\n");
-    char whitespace[whitespace_len + 1];
-    memset(whitespace, ' ', whitespace_len);
-    whitespace[whitespace_len] = '\0';
-    printf("%s  ^\n", whitespace);
+
+    whitespace_len += 2;
+
+    printf(
+        "...\n"
+        "%*s^\n",
+        whitespace_len, " "
+    );
 
     if(machine->state != NULL) {
-        printf("%s  \033[32m%s\033[0m\n", whitespace, tape->symbol_names[machine->state->rules[tape->content[tape->cursor]].write_symbol]);
+        printf("%*s\033[32m%s\033[0m\n", whitespace_len, " ", tape->symbol_names[machine->state->rules[tape->content[tape->cursor]].write_symbol]);
     }
 }
 
@@ -134,16 +136,16 @@ void print_help(void) {
         "  --help          Prints this help message.\n"
         "  --view-width    Sets the amount of cells that are being printed.\n"
         "                  \033[2m(default: 9)\033[0m\n"
-        "  --max-iter      Sets the maximum amount of iterations the Turing Machine can do.\n"
-        "                  \033[2m(default: 5000)\033[0m\n"
         "  --interactive   Sets the Turing Machine into interactive mode which prompts the\n"
         "                  user after every iteration.\n"
+        "  --max-iter      Sets the maximum amount of iterations the Turing Machine can do.\n"
+        "                  \033[2m(default: 5000)\033[0m\n"
         "  --print-iter    Sets the iterations in which the turing machine should be printed\n"
         "                  \033[2m(default: all)\033[0m\n"
     );
 }
 
-int check_long(struct Arguments* arguments, const int argc, const char** const argv) {
+bool check_long(struct Arguments* arguments, const int argc, const char** const argv) {
     if(argc == 0) {
         // error
         return false;
@@ -219,7 +221,7 @@ int check_long(struct Arguments* arguments, const int argc, const char** const a
     return false;
 }
 
-int parse_arguments(struct Arguments* arguments, const int argc, const char** const argv) {
+bool parse_arguments(struct Arguments* arguments, const int argc, const char** const argv) {
     // This function currently only supports value flags
     // and not boolean flags. This could be added later on.
     for(int i = 2; i < argc; ++i) {
@@ -228,25 +230,26 @@ int parse_arguments(struct Arguments* arguments, const int argc, const char** co
             if(argv[i][1] == '-') {
                 if(!check_long(arguments, argc - i, &argv[i])) {
                     // Error handling
-                    return 0;
+                    return false;
                 }
                 ++i;
                 continue;
             }
 
             fprintf(stderr, "\033[31mCurrently short flags are not supported.\033[0m\n");
-            return 0;
+            return false;
         } else {
             fprintf(stderr, "\033[31mUnknown element %s, maybe try removing it.\033[0m\n", argv[i]);
-            return 0;
+            return false;
         }
     }
-    return 1;
+
+    return true;
 }
 
 int main(const int argc, const char** const argv) {
     if(argc < 2) {
-        fprintf(stderr, "A file path has to be provided: `tau <path>`\n");
+        fprintf(stderr, "A file path has to be provided: `%s <path>`\n", argv[0]);
         return 1;
     }
 
@@ -261,7 +264,7 @@ int main(const int argc, const char** const argv) {
 
     if(strcmp(argv[1], "--help") == 0) {
         print_help();
-        return 0;
+        return EXIT_SUCCESS;
     }
 
     if(argc > 2 && !parse_arguments(&arguments, argc, argv)) {
@@ -276,16 +279,17 @@ int main(const int argc, const char** const argv) {
     size_t count = 0;
     while(machine->state != NULL) {
         switch (arguments.print.iterations) {
-            case PRINT_LAST:
-                break;
-            default:
-                assert(arguments.print.iterations > 0);
+        case PRINT_LAST:
+            break;
 
-                if(count % arguments.print.iterations == 0) {
-                    printf("State: %s\n", machine->state->name);
-                    print_machine(machine, arguments.view_width);
-                    printf("\n");
-                }
+        default:
+            assert(arguments.print.iterations > 0);
+
+            if(count % arguments.print.iterations == 0) {
+                printf("State: %s\n", machine->state->name);
+                print_machine(machine, arguments.view_width);
+                printf("\n");
+            }
         }
 
         next_state(machine);
@@ -295,31 +299,32 @@ int main(const int argc, const char** const argv) {
             fprintf(stderr, "\033[31mError: Maximum iterations reached: %zu.\033[0m ", arguments.max_iter);
 
             if(!arguments.interactive) {
-                fprintf(stderr, "\033[31m Stopping.\033[0m\n");
+                fprintf(stderr, "\033[31mStopping.\033[0m\n");
                 return 2;
             }
 
             enum Prompt_Result prompt = prompt_user("(c)ontinue + reset counter, (h)alt:", 'c', 'h');
             switch (prompt) {
-                case PROMPT_NEXT:
-                    count = 0;
-                    continue;
-                case PROMPT_HALT:
-                    return 0;
-                default:
-                    assert(false && "UNREACHABLE");
+            case PROMPT_NEXT:
+                count = 0;
+                continue;
+            case PROMPT_HALT:
+                return 0;
+            default:
+                assert(false && "UNREACHABLE");
             }
         }
 
         if (arguments.interactive && arguments.print.iterations > 0 && (count - 1) % arguments.print.iterations == 0) {
             enum Prompt_Result prompt = prompt_user("(n)ext, (h)alt:", 'n', 'h');
+
             switch (prompt) {
-                case PROMPT_NEXT:
-                    continue;
-                case PROMPT_HALT:
-                    return 0;
-                default:
-                    assert(false && "UNREACHABLE");
+            case PROMPT_NEXT:
+                continue;
+            case PROMPT_HALT:
+                return 0;
+            default:
+                assert(false && "UNREACHABLE");
             }
         }
     }
@@ -327,5 +332,5 @@ int main(const int argc, const char** const argv) {
     printf("State: HALT\n");
     print_machine(machine, arguments.view_width);
 
-    return 0;
+    return EXIT_SUCCESS;
 }
