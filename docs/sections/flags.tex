@@ -1,6 +1,6 @@
 Some settings are not configured within the program itself, but are instead specified via command-line flags before execution.
 
-These different settings are flags that can be specified with \code{--\{name\} \{value\}}.
+These different settings are flags that can be specified with \verb|--{name} <value>| or just \verb|--{name}|.
 
 \begin{table}[h]
     \renewcommand\arraystretch{1.5}
@@ -8,10 +8,11 @@ These different settings are flags that can be specified with \code{--\{name\} \
     \begin{tabular}{l|l|l}
         Name & Value & Meaning \\
         \hline
+        \hline
         \code{help}        & ---                        & A help message that explains the \code{./tau} command. \\
+        \code{interactive} & ---                        & Sets the Turing Machine into interactive mode. \\\hline
         \code{view-width}  & Number $\mathbb{N} \geq 5$ & The elements of the tape that should be shown on each iteration. \\
         \code{max-iter}    & Number $\mathbb{N} \geq 1$ & The maximum amount of iterations the Turing Machine should do. \\
-        \code{interactive} & ---                        & Sets the Turing Machine into interactive mode. \\
         \code{print-iter}  & $\mathbb{N} \geq 1$,
                              \code{last}, \code{all}    & Defines the iterations in which the state should be printed. \\
     \end{tabular}
@@ -74,8 +75,8 @@ However the other flags like \code{max-iter} are still in effect.
 \begin{verbatim}
     State: INITIAL
     ..., 0, 0, 0, 0, 0, 0, 0, 0, 0, ...
-                    ^
-                    1
+                     ^
+                     1
 
     (n)ext, (h)alt:
 \end{verbatim}

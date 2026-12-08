@@ -131,17 +131,20 @@ void print_help(void) {
     printf(
         "\033[1;4mTAU Help\033[0m\n\n"
         "\033[3;4mGeneral command syntax:\033[0m\n"
-        "  ./tau <filename>\n\n"
+        "  ./tau <filename> [flags]\n\n"
         "\033[3;4mFlags:\033[0m\n"
-        "  --help          Prints this help message.\n"
-        "  --view-width    Sets the amount of cells that are being printed.\n"
-        "                  \033[2m(default: 9)\033[0m\n"
-        "  --interactive   Sets the Turing Machine into interactive mode which prompts the\n"
-        "                  user after every iteration.\n"
-        "  --max-iter      Sets the maximum amount of iterations the Turing Machine can do.\n"
-        "                  \033[2m(default: 5000)\033[0m\n"
-        "  --print-iter    Sets the iterations in which the turing machine should be printed\n"
-        "                  \033[2m(default: all)\033[0m\n"
+        "  --help           Prints this help message.\n"
+        "  --interactive    Sets the Turing Machine into interactive mode which prompts the\n"
+        "                   user after every iteration.\n\n"
+        "  --view-width <w> Sets the amount of cells that are being printed.\n"
+        "                   Can be set to w >= 5.\n"
+        "                   \033[2m(default: 9)\033[0m\n"
+        "  --max-iter   <i> Sets the maximum amount of iterations the Turing Machine can do.\n"
+        "                   Can be set to i >= 1.\n"
+        "                   \033[2m(default: 5000)\033[0m\n"
+        "  --print-iter <i> Sets the iterations in which the turing machine should be printed.\n"
+        "                   Can be set to i = 'last', 'all' or i > 0.\n"
+        "                   \033[2m(default: all)\033[0m\n"
     );
 }
 
@@ -183,7 +186,7 @@ bool check_long(struct Arguments* arguments, const int argc, const char** const 
 
         int second;
         if(str2int(&second, value, 10) != STR2INT_SUCCESS || second <= 0) {
-            fprintf(stderr, "\033[31mThe value of --print-iter has to be either a number >0 or 'last'|'all'.\033[0m\n");
+            fprintf(stderr, "\033[31mThe value of --print-iter has to be either 'last', 'all' or a number > 0.\033[0m\n");
             return false;
         }
 
