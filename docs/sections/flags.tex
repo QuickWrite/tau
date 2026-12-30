@@ -5,21 +5,21 @@ These different settings are flags that can be specified with \verb|--{name} <va
 \begin{table}[h]
     \renewcommand\arraystretch{1.5}
     \centering
-    \begin{tabular}{l|l|l}
-        Name & Value & Meaning \\
+    \begin{tabular}{l|c|l|p{0.5\textwidth}}
+        Name & Short & Value & Meaning \\
         \hline
         \hline
-        \code{help}        & ---                        & A help message that explains the \code{./tau} command. \\
-        \code{interactive} & ---                        & Sets the Turing Machine into interactive mode. \\\hline
-        \code{view-width}  & Number $\mathbb{N} \geq 5$ & The elements of the tape that should be shown on each iteration. \\
-        \code{max-iter}    & Number $\mathbb{N} \geq 1$ & The maximum amount of iterations the Turing Machine should do. \\
-        \code{print-iter}  & $\mathbb{N} \geq 1$,
+        \code{help}        & \code{h} & ---                        & A help message that explains the \code{./tau} command. \\
+        \code{interactive} & \code{i} & ---                        & Sets the Turing Machine into interactive mode. \\\hline
+        \code{view-width}  & \code{w} & Number $\mathbb{N} \geq 5$ & The elements of the tape that should be shown on each iteration. \\
+        \code{max-iter}    & \code{m} & Number $\mathbb{N} \geq 1$ & The maximum amount of iterations the Turing Machine should do. \\
+        \code{print-iter}  & \code{p} & $\mathbb{N} \geq 1$,
                              \code{last}, \code{all}    & Defines the iterations in which the state should be printed. \\
     \end{tabular}
     \caption{The different flags that the Tau programming language has}
 \end{table}
 
-So for example if the program is being run with the flags \code{./tau program.tau --max-iter 1} the program will just 
+So for example if the program is being run with the flags \code{./tau program.tau -\null-max-iter 1} the program will just 
 run for one iteration and then terminate.
 
 \subsection{Tape printing}
